@@ -97,23 +97,48 @@
   .np button { width: 40px; height: 40px; padding: 0; border-radius: 50%; }
   .note { min-height: 18px; }
   input[type=file] { display: none; }
-  @media (max-width: 760px) { .np .title { min-width: 0; max-width: 150px; } }
+  body.visitor .owner-only { display: none !important; }
+  .top-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--panel); }
+  .seg button { background: transparent; color: var(--muted); padding: 7px 14px; }
+  .seg button.active { background: var(--accent); color: var(--on-accent); }
+  .mode-hint { font-size: 13px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
+  .signin { max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-top: 18px; }
+  .field { display: block; margin-bottom: 14px; }
+  .field span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .field input, .field select, .field textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; }
+  .editor-tools { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  .editor-tools button { padding: 6px 12px; }
+  .editor-body { min-height: 260px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 17px; line-height: 1.7; outline: none; }
+  .editor-body h2 { font-family: Gloock, serif; font-weight: 400; font-size: 26px; margin: 10px 0 6px; }
+  .editor-grid { display: grid; grid-template-columns: 1fr 220px; gap: 22px; max-width: 980px; }
+  .editor-side .cover { aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+  .editor-side .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  @media (max-width: 760px) { .np .title { min-width: 0; max-width: 150px; } .editor-grid { grid-template-columns: 1fr; } }
 </style>
 
     <nav>
       <a href="#home" data-nav="home">Home</a>
       <a href="#music" data-nav="music">Music</a>
       <a href="#literature" data-nav="literature">Literature</a>
-      <div class="group">Owner</div>
-      <a href="#admin" data-nav="admin">Manage content</a>
+      <div class="group owner-only">Owner</div>
+      <a href="#admin" data-nav="admin" class="owner-only">Manage content</a>
     </nav>
   </aside>
 
   <main>
     <header class="top">
       <div class="crumb" id="crumb">Home</div>
-      <button class="ghost" id="theme">Switch to light</button>
+      <div class="top-right">
+        <div class="seg" role="group" aria-label="Viewing as">
+          <button id="mode-visitor" class="active">Visitor view</button>
+          <button id="mode-owner">Owner view</button>
+        </div>
+        <button class="ghost owner-only" id="signout">Sign out</button>
+        <button class="ghost" id="theme">Switch to light</button>
+      </div>
     </header>
+    <div class="mode-hint" id="mode-hint"></div>
 
     <section id="view-home" class="view">
       <h2>Featured</h2>
@@ -142,9 +167,22 @@
         <div class="row" id="lit-list"></div>
       </div>
       <div id="lit-reader" class="hidden">
-        <button class="ghost" id="back-lit">Back to literature</button>
+        <div class="toolbar">
+          <button class="ghost" id="back-lit">Back to literature</button>
+          <button class="owner-only" id="edit-from-reader">Edit this entry</button>
+        </div>
         <div class="book" id="lit-head"></div>
         <div class="essay" id="lit-body"></div>
+      </div>
+    </section>
+
+    <section id="view-signin" class="view hidden">
+      <h2>Owner sign-in</h2>
+      <p class="sub">Only the owner signs in. Visitors never need an account to listen or read.</p>
+      <div class="signin">
+        <p style="margin-top:0">On the real site the owner signs in here with his own email and password. This demo skips that step.</p>
+        <button id="demo-signin">Continue as owner (demo)</button>
+        <button class="ghost" id="cancel-signin">Back to the site</button>
       </div>
     </section>
 
@@ -164,10 +202,49 @@
         <tbody id="admin-rows"></tbody>
       </table>
       <p class="note">Media stays hidden until it is ready. Uploads show a local preview only. Nothing is stored or sent.</p>
-      <input type="file" id="file-cover" accept="image/*">
-      <input type="file" id="file-audio" accept="audio/*">
-      <input type="file" id="file-song" accept="audio/*">
     </section>
+
+    <section id="view-editor" class="view hidden">
+      <h2 id="editor-heading">Edit entry</h2>
+      <p class="sub">Write or paste the text, format it, add a cover and audio, then save a draft or publish.</p>
+      <div class="editor-grid">
+        <div>
+          <label class="field"><span>Title</span><input id="ed-title"></label>
+          <label class="field"><span>Type</span>
+            <select id="ed-kind"><option>Book</option><option>Article</option><option>Writing</option></select>
+          </label>
+          <label class="field"><span>Description</span><textarea id="ed-desc" rows="2"></textarea></label>
+          <div class="field"><span>Text</span>
+            <div class="editor-tools">
+              <button class="ghost" data-cmd="h2">Heading</button>
+              <button class="ghost" data-cmd="p">Paragraph</button>
+              <button class="ghost" data-cmd="bold"><strong>B</strong></button>
+              <button class="ghost" data-cmd="italic"><em>I</em></button>
+            </div>
+            <div class="editor-body" id="ed-body" contenteditable="true"></div>
+          </div>
+          <div class="toolbar">
+            <button id="ed-publish">Publish</button>
+            <button class="ghost" id="ed-save">Save draft</button>
+            <button class="ghost" id="ed-preview">Preview</button>
+            <button class="ghost" id="ed-cancel">Cancel</button>
+          </div>
+          <p class="note" id="ed-note"></p>
+        </div>
+        <div class="editor-side">
+          <div class="cover" id="ed-cover"></div>
+          <div class="toolbar">
+            <button class="ghost" id="ed-cover-btn">Upload cover</button>
+            <button class="ghost" id="ed-audio-btn">Upload audio</button>
+          </div>
+          <p class="note" id="ed-audio-state"></p>
+        </div>
+      </div>
+    </section>
+
+    <input type="file" id="file-cover" accept="image/*">
+    <input type="file" id="file-audio" accept="audio/*">
+    <input type="file" id="file-song" accept="audio/*">
 
     <footer style="margin-top:40px;color:var(--muted);font-size:13px;">About / Contact</footer>
   </main>
@@ -204,12 +281,17 @@ const ITEMS = [
 ];
 let nextId = 8;
 let selected = null;
+let mode = "visitor";
+let editingId = null;
+let readingId = null;
+let uploadTarget = null;
 
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => n.toLocaleString("en-US");
 const live = (t) => t.status === "live";
 const plays = (n) => `${fmt(n)} ${n === 1 ? "play" : "plays"}`;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const byId = (id) => ITEMS.find(i => i.id === id);
 
 // Mock cover art, drawn as SVG so every item has a picture without real photos.
 const PALETTE = [["#1f3a5f", "#0b1722"], ["#5b2a2a", "#140909"], ["#2d4d3a", "#0a1510"], ["#4a3b6b", "#110c1c"], ["#6b4f1d", "#1a1305"], ["#2b2b2b", "#0d0d0d"]];
@@ -250,16 +332,18 @@ function renderLitList() {
 }
 
 function openLit(id) {
-  const e = ITEMS.find(i => i.id === id);
+  const e = byId(id);
   if (!e) return;
+  readingId = id;
   if ((location.hash || "").slice(1) !== "literature") location.hash = "#literature";
   $("#lit-list-wrap").classList.add("hidden");
   $("#lit-reader").classList.remove("hidden");
+  const draftTag = live(e) ? "" : ` <span class="tag">Draft, visitors cannot see this yet</span>`;
   $("#lit-head").innerHTML = `
     <div class="cover">${img(e)}</div>
     <div>
       <h3 style="margin:0 0 6px;font-family:Gloock,serif;font-weight:400;font-size:24px">${e.title}</h3>
-      <div class="meta">${e.kind} · ${e.by} · ${e.year}</div>
+      <div class="meta">${e.kind} · ${e.by} · ${e.year}${draftTag}</div>
       <p style="margin:12px 0">${e.desc}</p>
       ${e.audio ? `<div class="player"><button class="ghost" data-audio="${e.id}" aria-label="Play audio">▶</button><div class="bar"><span></span></div><span>Audio · sample</span></div>` : ""}
     </div>`;
@@ -271,6 +355,7 @@ $("#back-lit").addEventListener("click", () => {
   $("#lit-reader").classList.add("hidden");
   $("#lit-list-wrap").classList.remove("hidden");
 });
+$("#edit-from-reader").addEventListener("click", () => { if (readingId) openEditor(readingId); });
 
 function renderAdmin() {
   $("#admin-rows").innerHTML = ITEMS.map(i => `
@@ -280,11 +365,64 @@ function renderAdmin() {
       <td><span class="tag ${live(i) ? "live" : ""}">${live(i) ? "Published" : "Draft"}</span></td>
       <td data-feature="${i.id}">${i.featured ? "Yes" : "No"}</td>
       <td>
-        ${i.type === "Literature" ? `<button class="ghost" data-preview="${i.id}">Preview</button> ` : ""}
+        ${i.type === "Literature" ? `<button class="ghost" data-edit="${i.id}">Edit</button> <button class="ghost" data-preview="${i.id}">Preview</button> ` : ""}
         <button class="ghost" data-toggle="${i.id}">${live(i) ? "Unpublish" : "Publish"}</button>
       </td>
     </tr>`).join("");
 }
+
+// Literature editor (owner only).
+function openEditor(id) {
+  const e = byId(id);
+  if (!e) return;
+  editingId = id;
+  $("#editor-heading").textContent = e.title === "Untitled entry" ? "New entry" : "Edit entry";
+  $("#ed-title").value = e.title;
+  $("#ed-kind").value = e.kind;
+  $("#ed-desc").value = e.desc;
+  $("#ed-body").innerHTML = e.body.join("");
+  $("#ed-note").textContent = live(e) ? "This entry is published. Saving updates what visitors see." : "This entry is a draft. Visitors cannot see it until you publish.";
+  renderEditorSide();
+  location.hash = "#editor";
+}
+function renderEditorSide() {
+  const e = byId(editingId);
+  if (!e) return;
+  $("#ed-cover").innerHTML = img(e);
+  $("#ed-audio-state").textContent = e.audio ? "Audio attached. Visitors get a play button on the reading page." : "No audio yet.";
+}
+function saveEditor(publish) {
+  const e = byId(editingId);
+  if (!e) return null;
+  e.title = $("#ed-title").value.trim() || "Untitled entry";
+  e.kind = $("#ed-kind").value;
+  e.desc = $("#ed-desc").value.trim();
+  e.body = [$("#ed-body").innerHTML];
+  if (publish) e.status = "live";
+  renderAll();
+  return e;
+}
+document.querySelectorAll("[data-cmd]").forEach(b => {
+  b.addEventListener("mousedown", (ev) => ev.preventDefault());
+  b.addEventListener("click", () => {
+    const c = b.dataset.cmd;
+    $("#ed-body").focus();
+    if (c === "h2" || c === "p") document.execCommand("formatBlock", false, c);
+    else document.execCommand(c);
+  });
+});
+$("#ed-publish").addEventListener("click", () => {
+  const e = saveEditor(true);
+  if (e) { note(`Published "${e.title}". Visitors can read it now.`); location.hash = "#admin"; }
+});
+$("#ed-save").addEventListener("click", () => {
+  const e = saveEditor(false);
+  if (e) $("#ed-note").textContent = `Saved. ${live(e) ? "Visitors see the update." : "Still a draft."}`;
+});
+$("#ed-preview").addEventListener("click", () => { const e = saveEditor(false); if (e) openLit(e.id); });
+$("#ed-cancel").addEventListener("click", () => { location.hash = "#admin"; });
+$("#ed-cover-btn").addEventListener("click", () => { uploadTarget = editingId; $("#file-cover").click(); });
+$("#ed-audio-btn").addEventListener("click", () => { uploadTarget = editingId; $("#file-audio").click(); });
 
 // Now-playing bar. Songs count a play when they start. Literature audio does not.
 let cur = null, paused = false, pos = 0, len = 0, timer = null;
@@ -316,12 +454,12 @@ function updateNP() {
 $("#np-toggle").addEventListener("click", togglePause);
 
 function playSong(id) {
-  const it = ITEMS.find(i => i.id === id);
+  const it = byId(id);
   if (!it) return;
   startTrack("s" + id, `${it.title} · ${it.by}`, 210, () => { it.plays += 1; renderAll(); });
 }
 function playAudio(id) {
-  const it = ITEMS.find(i => i.id === id);
+  const it = byId(id);
   if (!it) return;
   startTrack("l" + id, `${it.title} · audiobook sample`, 3600);
 }
@@ -330,17 +468,19 @@ function renderAll() { renderHome(); renderCatalog(); renderLitList(); renderAdm
 
 // Clicks anywhere in the page.
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-toggle],[data-preview],[data-feature],[data-row],[data-play],[data-song],[data-audio],[data-lit]");
+  const t = e.target.closest("[data-toggle],[data-edit],[data-preview],[data-feature],[data-row],[data-play],[data-song],[data-audio],[data-lit]");
   if (!t) return;
   const d = t.dataset;
   if (d.toggle) {
-    const item = ITEMS.find(i => i.id === +d.toggle);
+    const item = byId(+d.toggle);
     item.status = live(item) ? "draft" : "live";
     renderAll();
+  } else if (d.edit) {
+    openEditor(+d.edit);
   } else if (d.preview) {
     openLit(+d.preview);
   } else if (d.feature) {
-    const item = ITEMS.find(i => i.id === +d.feature);
+    const item = byId(+d.feature);
     item.featured = !item.featured;
     renderAll();
   } else if (d.row) {
@@ -359,40 +499,44 @@ document.addEventListener("click", (e) => {
 function note(msg) { $("#admin-note").textContent = msg; }
 function needSelected() {
   if (selected === null) { note("Select a row first."); return null; }
-  return ITEMS.find(i => i.id === selected);
+  return byId(selected);
 }
 $("#btn-new").addEventListener("click", () => {
   const id = nextId++;
   ITEMS.push({ id, type: "Literature", kind: "Writing", title: "Untitled entry", by: "Sample Author", plays: 0, status: "draft", featured: false, year: 2026,
-    desc: "Add a description.", audio: false, body: ["<p>Start writing here.</p>"] });
+    desc: "", audio: false, body: ["<p>Start writing or paste your text here.</p>"] });
   selected = id;
-  note("New draft added. Select it to upload a cover or audio, then publish.");
   renderAll();
+  openEditor(id);
 });
-$("#btn-cover").addEventListener("click", () => { if (needSelected()) $("#file-cover").click(); });
+$("#btn-cover").addEventListener("click", () => { const it = needSelected(); if (it) { uploadTarget = it.id; $("#file-cover").click(); } });
 $("#file-cover").addEventListener("change", (e) => {
-  const f = e.target.files[0]; const item = needSelected();
+  const f = e.target.files[0]; const item = byId(uploadTarget);
+  e.target.value = "";
   if (!f || !item) return;
   item.image = URL.createObjectURL(f);
   note(`Cover preview set from ${f.name}. Nothing was uploaded.`);
-  renderAll();
+  renderAll(); renderEditorSide();
 });
 $("#btn-audio").addEventListener("click", () => {
   const item = needSelected();
   if (!item) return;
   if (item.type !== "Literature") { note("Audio applies to literature entries. Select one."); return; }
+  uploadTarget = item.id;
   $("#file-audio").click();
 });
 $("#file-audio").addEventListener("change", (e) => {
-  const f = e.target.files[0]; const item = needSelected();
+  const f = e.target.files[0]; const item = byId(uploadTarget);
+  e.target.value = "";
   if (!f || !item) return;
   item.audio = true;
   note(`Audio attached from ${f.name}. Nothing was uploaded.`);
-  renderAll();
+  renderAll(); renderEditorSide();
 });
 $("#btn-song").addEventListener("click", () => $("#file-song").click());
 $("#file-song").addEventListener("change", (e) => {
   const f = e.target.files[0];
+  e.target.value = "";
   if (!f) return;
   const id = nextId++;
   ITEMS.push({ id, type: "Song", title: f.name.replace(/\.[^.]+$/, ""), by: "RunOn", plays: 0, status: "draft", featured: false, year: 2026 });
@@ -408,11 +552,39 @@ $("#btn-feature").addEventListener("click", () => {
   renderAll();
 });
 
-const NAMES = { home: "Home", music: "Music", literature: "Literature", admin: "Manage content" };
+// Visitor and owner views.
+const HINTS = {
+  visitor: "You are seeing the site the way the public does: listen, read and play audio, with no account needed. Switch to Owner view to see how you would manage it.",
+  owner: "You are signed in as the owner (demo). You can still browse the public pages, plus Manage content, editing and publishing. Drafts stay hidden from visitors."
+};
+function setMode(m) {
+  mode = m;
+  document.body.classList.toggle("visitor", m === "visitor");
+  $("#mode-visitor").classList.toggle("active", m === "visitor");
+  $("#mode-owner").classList.toggle("active", m === "owner");
+  $("#mode-hint").textContent = HINTS[m];
+}
+$("#mode-visitor").addEventListener("click", () => {
+  setMode("visitor");
+  const h = (location.hash || "").slice(1);
+  if (["admin", "editor", "signin"].includes(h)) location.hash = "#home"; else show();
+});
+$("#mode-owner").addEventListener("click", () => {
+  if (mode === "owner") { location.hash = "#admin"; return; }
+  location.hash = "#signin";
+});
+$("#demo-signin").addEventListener("click", () => { setMode("owner"); location.hash = "#admin"; });
+$("#cancel-signin").addEventListener("click", () => { location.hash = "#home"; });
+$("#signout").addEventListener("click", () => { setMode("visitor"); location.hash = "#home"; });
+
+const NAMES = { home: "Home", music: "Music", literature: "Literature", admin: "Manage content", signin: "Owner sign-in", editor: "Edit entry" };
 function show() {
   const hash = (location.hash || "#home").slice(1);
-  const pick = NAMES[hash] ? hash : "home";
-  ["home", "music", "literature", "admin"].forEach(v => $("#view-" + v).classList.toggle("hidden", v !== pick));
+  let pick = NAMES[hash] ? hash : "home";
+  if (mode === "visitor" && (pick === "admin" || pick === "editor")) pick = "signin";
+  if (mode === "owner" && pick === "signin") pick = "admin";
+  if (pick === "editor" && !byId(editingId)) pick = "admin";
+  ["home", "music", "literature", "signin", "admin", "editor"].forEach(v => $("#view-" + v).classList.toggle("hidden", v !== pick));
   document.querySelectorAll("aside a").forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + pick));
   $("#crumb").textContent = NAMES[pick];
   if (pick !== "literature") {
@@ -439,6 +611,7 @@ $("#theme").addEventListener("click", () => {
   try { localStorage.setItem("mockup-theme", dark ? "dark" : "light"); } catch (e) {}
 });
 
+setMode("visitor");
 renderAll();
 show();
 </script>
